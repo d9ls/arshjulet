@@ -1,6 +1,6 @@
 // Kalenderhämtare för Cloudflare Workers. Hämtar en kalenderlänk åt appen, eftersom webbläsaren inte får göra det själv.
 // Ändra de två listorna innan du lägger upp den, annars släpper den inte igenom något.
-const APPS = ['https://DITT-NAMN.github.io'];
+const APPS = ['https://aftn.se'];
 const HOSTS = ['calendar.google.com', 'outlook.office365.com', 'outlook.live.com', 'www.facebook.com'];
 const MAX = 5e6;
 

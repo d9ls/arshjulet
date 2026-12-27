@@ -1,6 +1,6 @@
 # Årshjulet
 
-Hela året i ett hjul. Snurra hjulet med fingret och se dagen, veckan, tidslinjen och att göra-listan. Fungerar på telefon och dator, stående och liggande, och ingenting scrollar.
+Hela året i ett hjul. Snurra hjulet med fingret och se dagen, veckan, tidslinjen och att göra-listan. Fungerar på telefon och dator, stående och liggande, och ingenting scrollar. På en stor skärm visas allt på en gång.
 
 Appen är vanliga webbfiler. Inget behöver byggas eller installeras.
 
@@ -35,7 +35,7 @@ Varje kalender får ett område: Jobb, Privat, Fritid, Ledig eller Av. Kalendrar
 1. Skapa ett projekt i [Google Cloud Console](https://console.cloud.google.com/) och slå på **Google Calendar API**.
 2. Fyll i **Google Auth platform > Branding**. Välj **External** under Audience om du använder ett privat Google-konto, och lägg till dig själv som testanvändare.
 3. Gå till **Google Auth platform > Clients > Create client** och välj **Web application**.
-4. Lägg till appens adress under **Authorized JavaScript origins**, till exempel `https://ditt-namn.github.io`. Ta inte med något efter domänen. Lägg även till `http://localhost:8000` om du vill testa lokalt.
+4. Lägg till appens adress under **Authorized JavaScript origins**, till exempel `https://aftn.se`. Ta inte med något efter domänen. Lägg även till `http://localhost:8000` om du vill testa lokalt.
 5. Klistra in klient-id:t i `config.js`. Det är inte hemligt. Ingen API-nyckel och ingen klienthemlighet behövs.
 
 Appen ber bara om att få läsa kalendern. Googles nyckel gäller ungefär en timme. Därefter visas dina senast hämtade händelser, och en knapp för att logga in igen dyker upp högst upp.
@@ -49,6 +49,16 @@ De flesta kalendertjänster låter inte en webbsida hämta länken direkt. Då b
 3. Skriv in Workerns adress som `linkProxy` i `config.js`.
 
 En hemlig kalenderlänk fungerar som ett lösord. Använd bara en mellanhand som du själv kontrollerar.
+
+## Stor skärm
+
+Tryck på **Ordna** för att flytta delarna och ändra storlek. De andra delarna knuffas undan. Under **Vy** finns färdiga vyer, och där kan du dölja delar och spara egna vyer. Håll pekaren över en händelse för att se var den ligger i hjulet, veckan, dagen och tidslinjen.
+
+### Bakgrundsbild på datorn
+
+Lägg till `?bakgrund` sist i adressen, till exempel `https://aftn.se/arshjulet/?bakgrund`. Då döljs knapparna tills du rör musen. Ställ in adressen i ett program som visar en webbsida som bakgrund, till exempel Lively Wallpaper på Windows eller Plash på Mac.
+
+Bakgrundsprogrammet har eget minne, så kalendrarna behöver läggas till där också. Kalenderlänkar hämtas på nytt var femtonde minut. Google kräver ny inloggning efter ungefär en timme, så för en bakgrund passar en kalenderlänk bäst.
 
 ## Var sparas mina uppgifter?
 
