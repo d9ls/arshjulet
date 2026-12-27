@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Årshjulet</title>
+<meta name="claude:search" content="Årshjulet is a calendar app for the phone, in Swedish. A year wheel sits at the top and is spun with a finger; day, week, timeline and to-do pages are swiped below it. It reads the viewer's own Google Calendar. Also called year wheel, annual wheel or circular calendar.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&display=swap">
+<!--fristående-->
+<meta name="theme-color" content="#0f1c24">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<!--/fristående-->
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#0f1c24}
+body{position:fixed;inset:0;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+#app{position:absolute;left:50%;top:0;width:390px;transform-origin:0 0;overflow:hidden;background:var(--bg);color:var(--fg);font:16px/1.3 Barlow,system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+.one{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.abs{position:absolute}
+.bare{border:0;background:transparent;padding:0}
+.line{border:1px solid var(--s5);background:var(--s2);border-radius:20px;height:40px;padding:0 14px;font-size:15px}
+h2{margin:0;font-size:22px;font-weight:600}
+</style>
+</head>
+<body>
+<i id="edge" aria-hidden="true" style="position:absolute;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)"></i>
+<main id="app"></main>
+<template id="view">
+<header class="abs" style="left:{{headL}}px;width:{{headW}}px;top:{{headT}}px;height:{{headH}}px;display:flex;align-items:center;justify-content:space-between">
+<div style="min-width:0"><h1 class="one" style="margin:0;font-size:{{titleF}}px;line-height:32px;font-weight:600;letter-spacing:-0.3px">{{title}}</h1><div class="one" style="font-size:15px;line-height:21px;color:var(--mute)">{{under}}</div></div>
+<div style="display:flex;flex:none"><sc-if value="{{relog}}"><button class="bare" onclick="{{relog}}" aria-label="Logga in igen för nya händelser" style="width:44px;height:48px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:auto"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 3v4.5h-4.5"></path></svg></button></sc-if><sc-if value="{{canFull}}"><button class="bare" onclick="{{flipFull}}" aria-label="{{fullLabel}}" style="width:44px;height:48px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:auto"><path d="{{fullIcon}}"></path></svg></button></sc-if><button class="bare" onclick="{{openSheet}}" aria-label="Anpassa" style="width:48px;height:48px;flex:none"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="display:block;margin:auto"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"></path><circle cx="16" cy="7" r="2.5"></circle><circle cx="8" cy="17" r="2.5"></circle></svg></button></div>
+</header>
+<div class="abs" onpointerdown="{{spin}}" style="left:0;top:{{dialT}}px;width:{{dialW}}px;height:{{dialH}}px;overflow:hidden;touch-action:none">
+<svg width="{{dialW}}" height="{{svgH}}" viewBox="{{box}}" role="img" aria-label="Årshjul som går att snurra. Dagen som visas ligger högst upp." style="display:block">
+<g transform="{{zoomT}}"><g transform="{{turn}}">
+<path d="{{w.months}}" fill="var(--s3)"></path><path d="{{w.weeks}}" fill="var(--s2)"></path><path d="{{w.busy}}" fill="var(--s5)"></path><path d="{{w.free}}" fill="var(--ledig)"></path>
+<path d="{{w.days}}" fill="var(--s7)"></path><path d="{{w.weekend}}" fill="var(--s4)"></path><path d="{{w.off}}" fill="var(--ledig)"></path><path d="{{w.today}}" fill="var(--hi)"></path>
+<path d="{{w.edge}}" stroke="var(--fg)" stroke-width="2" stroke-dasharray="3 4" fill="none"></path>
+<path d="{{w.Jobb}}" fill="var(--jobb)"></path><path d="{{w.Privat}}" fill="var(--privat)"></path><path d="{{w.Fritid}}" fill="var(--fritid)"></path>
+</g>
+<sc-for list="{{texts}}" as="t"><text transform="{{t.t}}" text-anchor="middle" dominant-baseline="central" fill="{{t.fill}}" font-size="{{t.size}}" font-weight="600" font-family="Barlow Condensed, sans-serif">{{t.label}}</text></sc-for>
+<path d="M-9 -308L9 -308L0 -294Z" fill="var(--hi)"></path></g>
+</svg>
+<div class="abs" style="left:{{hubX}}px;top:{{hubY}}px;width:120px;height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none;opacity:{{hubO}}"><div style="font-size:{{hubF}}px;font-weight:600">{{hub1}}</div><div style="font-size:14px;color:var(--mute)">{{hub2}}</div></div>
+<sc-if value="{{away}}"><button data-stop="1" class="abs line" onclick="{{toToday}}" aria-label="Till idag" style="left:{{btnX}}px;top:{{btnY}}px;padding:0 {{btnP}}px;font-size:{{btnF}}px;min-width:44px;height:{{btnH}}px;border-radius:22px">{{todayLabel}}</button></sc-if>
+<button data-stop="1" class="abs line" onclick="{{flipZoom}}" aria-label="{{zoomLabel}}" style="right:{{btnX}}px;top:{{btnY}}px;padding:0 {{btnP}}px;min-width:44px;height:{{btnH}}px;border-radius:22px"><sc-if value="{{wide}}"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="display:block;margin:auto"><circle cx="9.5" cy="9.5" r="6.5"></circle><path d="{{zoomIcon}}"></path></svg></sc-if><sc-if value="{{tall}}"><span>{{zoomLabel}}</span></sc-if></button>
+</div>
+<div class="abs" role="group" aria-label="Sidor" style="left:{{tabL}}px;width:{{tabW}}px;top:{{tabTop}}px;height:{{tabH}}px;display:flex;border-bottom:1px solid var(--s4)">
+<sc-for list="{{tabs}}" as="t"><button onclick="{{t.go}}" aria-pressed="{{t.on}}" style="flex:1;padding:0;border:0;border-bottom:3px solid {{t.line}};background:transparent;color:{{t.fg}};font-weight:600">{{t.label}}</button></sc-for>
+</div>
+<div class="abs" onpointerdown="{{swipe}}" style="left:{{colL}}px;width:{{colW}}px;top:{{listTop}}px;bottom:0;overflow:hidden;touch-action:none">
+<div class="abs" style="left:0;top:0;height:100%;transform:{{track}}">
+<sc-for list="{{pages}}" as="p"><section class="abs" aria-label="{{p.label}}" style="left:{{p.x}}px;top:0;width:{{colW}}px;height:100%">
+<sc-for list="{{p.boxes}}" as="b">
+<sc-if value="{{b.ev}}"><button class="abs" onclick="{{b.go}}" style="left:{{b.x}}px;top:{{b.y}}px;width:{{b.w}}px;height:{{b.h}}px;padding:0 {{b.pad}}px;border:0;border-radius:6px;background:{{b.bg}};color:{{b.ink}};font-size:{{b.fs}}px;line-height:1.15;text-align:left;display:flex;flex-direction:{{b.dir}};justify-content:{{b.just}};align-items:{{b.align}};column-gap:8px;overflow:hidden"><span class="one" style="font-weight:600;max-width:100%">{{b.title}}</span><span style="font-size:.88em;white-space:nowrap;flex:none">{{b.when}}</span></button></sc-if>
+<sc-if value="{{b.head}}"><button class="abs" onclick="{{b.go}}" style="left:{{b.x}}px;top:{{b.y}}px;width:{{b.w}}px;height:{{b.h}}px;padding:0;border:0;border-radius:6px;background:{{b.back}};color:{{b.ink}};font-size:{{b.fs}}px;font-weight:600;text-align:{{b.at}};white-space:nowrap">{{b.head}}</button></sc-if>
+<sc-if value="{{b.gap}}"><div class="abs" style="left:{{b.x}}px;top:{{b.y}}px;width:{{b.w}}px;height:{{b.h}}px;padding:0 {{b.pad}}px;border:1px dashed var(--free-line);border-radius:6px;color:var(--free-text);font-size:{{b.fs}}px;display:flex;align-items:center"><span class="one">{{b.gap}}</span></div></sc-if>
+<sc-if value="{{b.note}}"><div class="abs" style="left:16px;right:16px;top:16px;font-size:16px;line-height:22px">{{b.note}}<sc-if value="{{b.retry}}"><button class="line" onclick="{{b.retry}}" style="display:block;margin-top:12px">{{b.retryLabel}}</button></sc-if></div></sc-if>
+<sc-if value="{{b.todo}}"><div class="abs" style="left:16px;top:{{b.y}}px;width:{{inW}}px;height:{{b.h}}px;border-bottom:1px solid var(--s4);display:flex;align-items:center;font-size:{{b.fs}}px"><label style="flex:1;min-width:0;height:100%;display:flex;align-items:center;gap:14px"><input type="checkbox" checked="{{b.done}}" onchange="{{b.flip}}" style="width:24px;height:24px;margin:0;flex:none;accent-color:var(--ledig)"><span class="one">{{b.todo}}</span></label><button class="bare" onclick="{{b.del}}" aria-label="{{b.delLabel}}" style="width:44px;height:100%;color:var(--mute)"><svg width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="display:block;margin:auto"><path d="M4 4l10 10M14 4L4 14"></path></svg></button></div></sc-if>
+<sc-if value="{{b.add}}"><div class="abs" style="left:16px;top:{{b.y}}px;width:{{inW}}px;height:44px;display:flex;gap:8px"><input id="todo" type="text" maxlength="60" placeholder="Ny sak att göra" aria-label="Ny sak att göra" enterkeyhint="done" autocomplete="off" onkeydown="{{b.key}}" style="flex:1;min-width:0;border:1px solid var(--s8);border-radius:8px;background:transparent;padding:0 12px;font-size:16px;user-select:text;-webkit-user-select:text"><button onclick="{{b.add}}" style="border:0;border-radius:8px;padding:0 16px;background:var(--fg);color:var(--bg);font-weight:600">Lägg till</button></div></sc-if>
+</sc-for></section></sc-for>
+</div></div>
+<sc-if value="{{detail}}"><div class="abs" style="inset:0;display:flex;flex-direction:column;background:rgba(0,0,0,.45)"><button class="bare" onclick="{{close}}" aria-label="Stäng" style="flex:1"></button>
+<div role="dialog" aria-label="Händelse" style="padding:20px 20px 28px;border-radius:18px 18px 0 0;background:var(--s1)">
+<div style="display:flex;justify-content:space-between;gap:12px"><h2 style="line-height:27px;max-height:81px;overflow:hidden;overflow-wrap:anywhere">{{detail.title}}</h2><button class="bare" onclick="{{close}}" style="height:44px;margin-top:-8px;font-weight:600;flex:none">Klar</button></div>
+<div style="margin-top:6px">{{detail.when}}</div><div class="one" style="color:var(--mute)">{{detail.place}}</div><div class="one" style="color:var(--mute)">{{detail.cal}}</div>
+<div style="margin:16px 0 8px;font-size:15px">Område för alla händelser med samma namn</div>
+<div style="display:flex;gap:6px"><sc-for list="{{detail.areas}}" as="a"><button onclick="{{a.set}}" aria-pressed="{{a.on}}" style="flex:1;height:46px;padding:0;border-radius:8px;border:2px solid {{a.ring}};background:{{a.bg}};color:{{a.ink}};font-size:15px;font-weight:600">{{a.label}}</button></sc-for></div>
+</div></div></sc-if>
+<sc-if value="{{sheet}}"><div class="abs" style="inset:0;display:flex;flex-direction:column;background:rgba(0,0,0,.45)"><button class="bare" onclick="{{close}}" aria-label="Stäng" style="flex:1"></button>
+<div role="dialog" aria-label="Anpassa" style="height:{{sheet.h}}px;padding:12px 20px 0;border-radius:18px 18px 0 0;background:var(--s1)">
+<div style="display:flex;align-items:center;justify-content:space-between"><h2>Anpassa</h2><button class="bare" onclick="{{close}}" style="height:44px;font-size:17px;font-weight:600">Klar</button></div>
+<div style="display:flex;height:44px;margin-bottom:12px;border-bottom:1px solid var(--s4)"><sc-for list="{{sheet.tabs}}" as="t"><button onclick="{{t.go}}" aria-pressed="{{t.on}}" style="flex:1;padding:0;border:0;border-bottom:3px solid {{t.line}};background:transparent;color:{{t.fg}};font-weight:600">{{t.label}}</button></sc-for></div>
+<sc-if value="{{sheet.look}}"><div>
+<div style="display:grid;grid-template-columns:{{sheet.g4}};gap:8px"><sc-for list="{{sheet.themes}}" as="t"><button onclick="{{t.go}}" aria-pressed="{{t.on}}" style="display:flex;align-items:center;justify-content:space-between;height:46px;padding:0 12px;border-radius:8px;border:2px solid {{t.ring}};background:{{t.back}};color:{{t.text}};font-size:15px"><span>{{t.label}}</span><span style="display:flex;gap:4px"><span style="width:12px;height:12px;border-radius:6px;background:{{t.c1}}"></span><span style="width:12px;height:12px;border-radius:6px;background:{{t.c2}}"></span><span style="width:12px;height:12px;border-radius:6px;background:{{t.c3}}"></span></span></button></sc-for></div>
+<div style="margin:14px 0 2px;font-weight:600">Egna färger</div>
+<div style="display:grid;grid-template-columns:{{sheet.g3}};gap:0 14px"><sc-for list="{{sheet.colors}}" as="c"><label style="display:flex;align-items:center;gap:12px;height:46px"><input type="color" value="{{c.value}}" oninput="{{c.set}}" style="width:44px;height:34px;padding:2px;border:1px solid var(--s8);border-radius:6px;background:var(--bg)"><span>{{c.label}}</span></label></sc-for></div>
+</div></sc-if>
+<sc-if value="{{sheet.pages}}"><div>
+<div style="display:grid;grid-template-columns:{{sheet.g2}};gap:0 24px"><sc-for list="{{sheet.order}}" as="o"><div style="display:flex;align-items:center;height:46px;border-bottom:1px solid var(--s4)"><label style="flex:1;display:flex;align-items:center;gap:12px;height:46px"><input type="checkbox" checked="{{o.on}}" onchange="{{o.flip}}" style="width:22px;height:22px;margin:0;accent-color:var(--ledig)"><span>{{o.label}}</span></label><button class="bare" onclick="{{o.up}}" aria-label="{{o.upLabel}}" style="width:48px;height:46px;opacity:{{o.dim}}"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:auto"><path d="M5 13l6-6 6 6"></path></svg></button></div></sc-for></div>
+<div style="margin:16px 0 8px;font-weight:600">Var hjulet börjar</div>
+<div style="display:flex;gap:6px;max-width:420px"><sc-for list="{{sheet.starts}}" as="a"><button onclick="{{a.set}}" aria-pressed="{{a.on}}" style="flex:1;height:46px;padding:0;border-radius:8px;border:2px solid {{a.ring}};background:transparent;font-size:15px">{{a.label}}</button></sc-for></div>
+</div></sc-if>
+<sc-if value="{{sheet.cals}}"><div>
+<div style="display:grid;grid-template-columns:{{sheet.gc}};gap:0 20px"><sc-for list="{{sheet.list}}" as="c"><label style="display:flex;align-items:center;gap:10px;height:{{c.h}}px;border-bottom:1px solid var(--s4);font-size:{{c.fs}}px"><span style="width:12px;height:12px;border-radius:6px;flex:none;background:{{c.color}}"></span><span class="one" style="flex:1">{{c.name}}</span><select onchange="{{c.set}}" data-value="{{c.area}}" style="height:{{c.sh}}px;width:92px;border:1px solid var(--s8);border-radius:6px;background:var(--bg);padding:0 4px;font-size:15px"><option>Jobb</option><option>Privat</option><option>Fritid</option><option>Ledig</option><option>Av</option><sc-if value="{{c.extra}}"><option>Ta bort</option></sc-if></select></label></sc-for></div>
+<div style="display:flex;align-items:center;justify-content:space-between;height:52px"><span style="font-size:14px;color:var(--mute)">{{sheet.synced}}</span><span style="display:flex;gap:8px"><button class="line" onclick="{{sheet.sync}}">Hämta igen</button><button onclick="{{sheet.add}}" style="border:0;height:40px;border-radius:20px;padding:0 16px;background:var(--fg);color:var(--bg);font-size:15px;font-weight:600">Lägg till</button></span></div>
+</div></sc-if>
+<sc-if value="{{sheet.fresh}}"><div style="display:grid;grid-template-columns:{{sheet.g2}};gap:10px 20px">
+<sc-if value="{{sheet.google}}"><button onclick="{{sheet.google}}" style="height:46px;border:1px solid var(--s5);border-radius:8px;background:var(--s2);font-weight:600">{{sheet.googleLabel}}</button></sc-if>
+<label style="position:relative;height:46px;border:1px solid var(--s5);border-radius:8px;background:var(--s2);font-weight:600;display:flex;align-items:center;justify-content:center;cursor:pointer">Välj kalenderfil (.ics)<input type="file" accept=".ics,text/calendar" onchange="{{sheet.file}}" aria-label="Välj kalenderfil" style="position:absolute;inset:0;width:100%;opacity:0;cursor:pointer"></label>
+<sc-if value="{{sheet.link}}"><div style="display:flex;gap:8px;height:46px"><input id="kallank" type="text" inputmode="url" autocomplete="off" autocapitalize="off" placeholder="Klistra in kalenderlänk" aria-label="Kalenderlänk" onkeydown="{{sheet.linkKey}}" style="flex:1;min-width:0;border:1px solid var(--s8);border-radius:8px;background:transparent;padding:0 12px;user-select:text;-webkit-user-select:text"><button onclick="{{sheet.link}}" style="border:0;border-radius:8px;padding:0 14px;background:var(--fg);color:var(--bg);font-weight:600">Hämta</button></div></sc-if>
+<sc-if value="{{sheet.demo}}"><button onclick="{{sheet.demo}}" style="height:46px;border:1px solid var(--s5);border-radius:8px;background:transparent">Prova med exempel</button></sc-if>
+<div role="status" style="font-size:15px;line-height:20px;color:var(--mute);min-height:40px">{{sheet.note}}</div>
+</div></sc-if>
+</div></div></sc-if>
+</template>
+<script src="vendor/ical.min.js"></script>
+<script src="kalenderfil.js"></script>
+<!--fristående-->
+<script src="config.js"></script>
+<script src="google.js"></script>
+<!--/fristående-->
+<script>
+{
+// ---- A small renderer: fills the template above and only touches what changed. All values are set as text or attributes, never as HTML.
+const host = document.getElementById('app');
+const tree = (nodes) => [...nodes].flatMap((n) => {
+  if (n.nodeType === 3) return n.data.trim() ? [{ text: n.data }] : [];
+  if (n.nodeType !== 1) return [];
+  const kids = tree(n.childNodes), key = (a) => n.getAttribute(a).slice(2, -2).trim();
+  if (n.localName === 'sc-for') return [{ each: key('list'), as: n.getAttribute('as'), kids }];
+  if (n.localName === 'sc-if') return [{ when: key('value'), kids }];
+  const el = n.cloneNode(false), binds = [];
+  [...n.attributes].forEach((a) => { if (a.value.includes('{{')) { binds.push([a.name, a.value.split(/{{(.*?)}}/)]); el.removeAttribute(a.name); } });
+  return [{ el, binds, kids }];
+});
+const read = (path, c) => path.trim().split('.').reduce((o, k) => (o == null ? o : o[k]), c);
+const flat = (nodes, c, out) => { nodes.forEach((t) => { if (t.each) (read(t.each, c) || []).forEach((x) => flat(t.kids, { ...c, [t.as]: x }, out)); else if (t.when) { if (read(t.when, c)) flat(t.kids, c, out); } else out.push([t, c]); }); return out; };
+const patch = (parent, nodes, c) => {
+  const want = flat(nodes, c, []);
+  want.forEach(([t, cx], i) => {
+    let n = parent.childNodes[i];
+    if (!n || n.__t !== t) { const f = t.text != null ? document.createTextNode('') : t.el.cloneNode(false); f.__t = t; f.__v = {}; if (n) parent.replaceChild(f, n); else parent.appendChild(f); n = f; }
+    if (t.text != null) { const s = t.text.includes('{{') ? t.text.replace(/{{(.*?)}}/g, (_, p) => read(p, cx) ?? '') : t.text; if (n.data !== s) n.data = s; return; }
+    t.binds.forEach(([a, parts]) => {
+      const v = parts.length === 3 && !parts[0] && !parts[2] ? read(parts[1], cx) : parts.map((p, j) => (j % 2 ? read(p, cx) ?? '' : p)).join('');
+      if (a.startsWith('on')) { n[a] = v; return; }
+      if (a === 'checked') { n.checked = !!v; return; }
+      if (n.__v[a] === v) return; n.__v[a] = v;
+      if (a === 'value') { if (document.activeElement !== n) n.value = v; } else n.setAttribute(a, v);
+    });
+    patch(n, t.kids, cx);
+    if (n.localName === 'select' && n.value !== n.dataset.value) n.value = n.dataset.value;
+  });
+  while (parent.childNodes.length > want.length) parent.removeChild(parent.lastChild);
+};
+const VIEW = tree(document.getElementById('view').content.childNodes);
+
+// ---- Dates, counted as whole local days
+const dayOf = (d) => Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+const D = (s) => Math.round(Date.parse(s + 'T00:00:00Z') / 864e5);
+const TODAY = dayOf(new Date());
+const dt = (n) => new Date(n * 864e5), iso = (n) => dt(n).toISOString().slice(0, 10);
+const MON = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+const FULL = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december'];
+const DAYS = ['Måndag', 'Tisdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lördag', 'Söndag'];
+const dm = (n) => dt(n).getUTCDate() + ' ' + MON[dt(n).getUTCMonth()], dow = (n) => (dt(n).getUTCDay() + 6) % 7;
+const monthStart = (n, add = 0) => Math.round(Date.UTC(dt(n).getUTCFullYear(), dt(n).getUTCMonth() + add, 1) / 864e5);
+const weekNo = (n) => { const th = n - dow(n) + 3; return Math.floor((th - D(dt(th).getUTCFullYear() + '-01-01')) / 7) + 1; };
+const hm = (h) => String(Math.floor(h) % 24).padStart(2, '0') + ':' + String(Math.round((h % 1) * 60)).padStart(2, '0');
+const name = (n) => DAYS[dow(n)] + ' ' + dt(n).getUTCDate() + ' ' + FULL[dt(n).getUTCMonth()];
+const FIRST = monthStart(TODAY, -8), LAST = monthStart(TODAY, 24), MINF = monthStart(TODAY, -6), MAXF = monthStart(TODAY, 14) - 1;
+
+// ---- Colours and areas
+const PARTS = [['bg', 'Bakgrund'], ['fg', 'Text'], ['jobb', 'Jobb'], ['privat', 'Privat'], ['fritid', 'Fritid'], ['ledig', 'Ledig tid']];
+const theme = (...c) => Object.fromEntries(PARTS.map(([k], i) => [k, c[i]]));
+const THEMES = {
+  Djuphav: theme('#0f1c24', '#e8eef0', '#f29a4a', '#5aa5ee', '#c3efc0', '#a9dcb0'),
+  Dagsljus: theme('#f4f7f8', '#15242c', '#e07a26', '#1f6fc4', '#6b4fa3', '#a5d9b3'),
+  Skymning: theme('#241a2e', '#f1eaf5', '#ffb35c', '#8fa8ff', '#ff9fb8', '#9fd8c4'),
+  Svart: theme('#000000', '#f2f2f2', '#ff9f43', '#4db2ff', '#c8f59a', '#8fe3b0')
+};
+const lum = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i], 0);
+const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+const AREAS = ['Jobb', 'Privat', 'Fritid', 'Ledig'];
+const COL = (a) => `var(--${a.toLowerCase()})`, INK = (a) => `var(--ink-${a.toLowerCase()})`;
+const LANE = { Jobb: 248, Privat: 266, Fritid: 284 };
+const WORK = /lektion|elev|konferens|arbetslag|utvecklingssamtal|lärar|studiedag|föreläsning|\bapl\b/i, FUN = /träning|konsert|\bgym\b|\bbio\b|spelkväll|festival|julfest|\brep(et|etition)?\b/i;
+const defaultArea = (c) => (/#(sunrise|weather|contacts|weeknum)/.test(c.id) ? 'Av' : /#holiday@/.test(c.id) ? 'Ledig' : /^(c_)?classroom/.test(c.id) ? 'Jobb' : 'Privat');
+
+// ---- Geometry
+const TURN = (2 * Math.PI) / 365.2425;
+const ang = (n, f = TODAY) => (n - f - 0.5) * TURN - Math.PI / 2;
+const pt = (r, t) => (r * Math.cos(t)).toFixed(2) + ' ' + (r * Math.sin(t)).toFixed(2);
+const sector = (r0, r1, n0, n1, gap) => {
+  const g0 = gap / 2 / r0, g1 = gap / 2 / r1, a = ang(n0), b = ang(n1), big = b - a > Math.PI ? 1 : 0;
+  return `M${pt(r0, a + g0)}L${pt(r1, a + g1)}A${r1} ${r1} 0 ${big} 1 ${pt(r1, b - g1)}L${pt(r0, b - g0)}A${r0} ${r0} 0 ${big} 0 ${pt(r0, a + g0)}Z`;
+};
+const dot = (x, y, r) => `M${(x - r).toFixed(2)} ${y.toFixed(2)}a${r} ${r} 0 1 1 ${2 * r} 0a${r} ${r} 0 1 1 ${-2 * r} 0Z`;
+
+const LOCAL = !!window.ARSHJUL, DENIED = ['needs_reauth', 'not_granted', 'blocked_by_policy', 'server_not_connected', 'user_changed'];
+const LS = 'arshjulet-app-v1', still = matchMedia('(prefers-reduced-motion: reduce)');
+const ORDER = ['Dag', 'Vecka', 'Tidslinje', 'Att göra'];
+const app = {
+  prefs: { theme: 'Djuphav', own: THEMES.Djuphav, order: ORDER, hide: {}, start: 'Glidande', cals: {}, names: {}, tab: 'Dag' },
+  s: { f: TODAY, z: 0, p: 0, sheet: '', detail: null, more: null }, goal: { f: TODAY, z: 0, p: 0 },
+  cals: [], raw: [], gcals: [], graw: [], extra: [], note: '', EV: [], todos: [], load: 'wait', failed: [], synced: 0, ver: 0, H: 700, u: 1,
+
+  // ---- Saved settings: this phone first, then the person's own private storage so they follow to other devices
+  async start() {
+    try { const d = JSON.parse(localStorage.getItem(LS)); if (d) { Object.assign(this.prefs, d.prefs); this.todos = d.todos || []; } } catch (e) { /* first visit */ }
+    this.fixTab(); this.loadSaved(); this.fit(); this.sync();
+    addEventListener('resize', () => this.fit()); ['fullscreenchange', 'webkitfullscreenchange'].forEach((n) => document.addEventListener(n, () => { this.fit(); setTimeout(() => this.fit(), 300); }));
+    document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (dayOf(new Date()) !== TODAY) location.reload(); else if (Date.now() - this.synced > 3e5) this.sync(); });
+    try {
+      const [db, user] = await Promise.all([window.claude?.use('db'), window.claude?.use('user')]); const id = user && (await user.id()); if (!db || !id) return;
+      this.box = db.collection('data/users/' + id);
+      this.box.onSnapshot((snap) => {
+        if (snap.metadata?.fromCache && !snap.docs.length) return;
+        const docs = snap.docs.map((d) => ({ id: d.id, ...d.data() })), p = docs.find((d) => d.id === 'prefs'); this.live = true;
+        if (p && !this.dirty) { try { Object.assign(this.prefs, JSON.parse(p.json)); this.fixTab(); } catch (e) { /* keep ours */ } }
+        const list = docs.filter((d) => d.kind === 'todo'); if (list.length || this.hadTodos) { this.todos = list; this.hadTodos = true; } this.sort(); this.local(); this.draw();
+      }, () => {});
+    } catch (e) { /* works without it */ }
+  },
+  local() { try { localStorage.setItem(LS, JSON.stringify({ prefs: this.prefs, todos: this.todos })); } catch (e) { /* private mode */ } },
+  keep(p) {
+    Object.assign(this.prefs, p); this.local(); this.dirty = true; clearTimeout(this.saver);
+    this.saver = setTimeout(async () => { try { if (this.box) await this.box.doc('prefs').set({ kind: 'prefs', json: JSON.stringify(this.prefs) }); } catch (e) { /* stays on this phone */ } this.dirty = false; }, 700);
+    this.draw();
+  },
+  setTodo(t) { this.todos = [...this.todos.filter((x) => x.id !== t.id), t]; this.sort(); this.local(); this.hadTodos = true; if (this.box) this.box.doc(t.id).set({ kind: 'todo', text: t.text, done: t.done, at: t.at }).catch(() => {}); this.draw(); },
+  delTodo(id) { this.todos = this.todos.filter((x) => x.id !== id); this.hadTodos = true; this.local(); if (this.box) this.box.doc(id).delete().catch(() => {}); this.draw(); },
+  sort() { this.todos = [...this.todos].sort((a, b) => a.done - b.done || a.at - b.at); },
+  fixTab() { const v = this.vis(); if (!v.includes(this.prefs.tab)) this.prefs.tab = v[0]; this.s.p = this.goal.p = v.indexOf(this.prefs.tab); },
+
+  // ---- Google Calendar, read only
+  // Two kinds of source: Google Calendar, and calendars the person added from a file or a link (kept on this device)
+  async sync(fresh) {
+    if (this.busy) return; this.busy = true; if (!this.raw.length) this.load = 'wait'; this.draw(); let err = null;
+    await this.syncLinks();
+    try {
+      const mcp = LOCAL ? null : await window.claude?.use('mcp'); if (!LOCAL && !mcp) throw { code: 'none' };
+      const ask = async (tool, input) => {
+        if (LOCAL) return window.arshjulGoogle.call(tool, input);
+        const r = await mcp.callTool('Google Calendar', tool, input, { cache: { staleTime: fresh ? 0 : 3e5, gcTime: 864e5, ...(fresh ? { refresh: true } : {}) } }), p = r.payload ?? r.content?.find((b) => b.type === 'text')?.text; return typeof p === 'string' ? JSON.parse(p) : p;
+      };
+      const call = async (tool, input) => { try { return await ask(tool, input); } catch (e) { if (!e.retryable) throw e; await new Promise((k) => setTimeout(k, (e.retryAfterMs || 1200) + Math.random() * 800)); return ask(tool, input); } };
+      let cals = [], tok; do { const r = await call('list_calendars', { pageSize: 250, ...(tok ? { pageToken: tok } : {}) }); cals.push(...(r.calendars || [])); tok = r.nextPageToken; } while (tok);
+      this.gcals = cals; const old = this.graw, raw = [], failed = [], queue = cals.filter((c) => this.area(c) !== 'Av');
+      const one = async (c) => {
+        const got = []; let t, n = 0;
+        do { const r = await call('list_events', { calendarId: c.id, startTime: iso(FIRST) + 'T00:00:00', endTime: iso(LAST) + 'T00:00:00', orderBy: 'startTime', pageSize: 250, eventType: ['DEFAULT', 'OUT_OF_OFFICE', 'FOCUS_TIME', 'FROM_GMAIL', 'BIRTHDAY'], ...(t ? { pageToken: t } : {}) }); got.push(...(r.events || [])); t = r.nextPageToken; } while (t && ++n < 12);
+        raw.push({ c, got });
+      };
+      await Promise.all([0, 1, 2].map(async () => { while (queue.length) { const c = queue.shift(); try { await one(c); this.graw = [...raw, ...old.filter((o) => cals.some((x) => x.id === o.c.id) && !raw.some((x) => x.c.id === o.c.id))]; this.merge(); this.load = 'ok'; this.draw(); } catch (e) { failed.push({ c, e }); } } }));
+      const denied = failed.filter((x) => DENIED.includes(x.e.code)).map((x) => x.c.id);
+      this.graw = [...raw, ...old.filter((o) => failed.some((x) => x.c.id === o.c.id) && !denied.includes(o.c.id))];
+      this.failed = failed.map((x) => x.c.id); if (failed.length && (!raw.length || failed.some((x) => x.e.code === 'needs_login'))) throw failed[0].e;
+      this.synced = Date.now(); this.relog = false; this.was = true; if (LOCAL) this.cache();
+    } catch (e) { err = e || {}; if (DENIED.includes(err.code)) { this.graw = []; this.gcals = []; } this.relog = LOCAL && err.code === 'needs_login' && !!this.was; }
+    this.merge(); const c = err?.code;
+    this.load = !err || this.raw.length || this.extra.length ? 'ok' : LOCAL && ['needs_login', 'setup'].includes(c) ? 'Lägg till en kalender för att fylla årshjulet.' : c === 'none' ? 'Kalendern går bara att läsa när du är inloggad i Claude. Öppna årshjulet i Claude-appen med ditt konto.' : c === 'server_not_connected' || c === 'server_not_found' ? 'Google Calendar är inte ansluten till ditt Claude-konto. Anslut den under kopplingar i Claude och försök igen.' : c === 'needs_reauth' ? 'Google vill att du loggar in igen. Anslut Google Calendar på nytt i Claude och försök igen.' : c === 'not_granted' || c === 'consent_required' || c === 'approval_required' ? 'Årshjulet behöver ditt ja för att läsa kalendern. Försök igen och tryck på tillåt.' : 'Det gick inte att hämta kalendern just nu.';
+    this.first = LOCAL && ['needs_login', 'setup'].includes(c); this.busy = false; this.draw();
+  },
+  merge() { this.cals = [...this.gcals, ...this.extra]; this.raw = [...this.graw, ...this.extra.map((c) => ({ c, got: c.events }))]; this.build(); },
+  slim(e) { return { summary: e.summary, location: e.location, start: e.start, end: e.end, status: e.status, description: (e.description || '').slice(0, 40), attendees: (e.attendees || []).filter((x) => x.self).map((x) => ({ self: true, responseStatus: x.responseStatus })) }; },
+  cache() { try { localStorage.setItem(LS + '-google', JSON.stringify({ cals: this.gcals, raw: this.graw.map((x) => ({ c: x.c, got: x.got.map((e) => this.slim(e)) })), at: this.synced })); } catch (e) { /* too big or private mode */ } },
+  storeExtra() { try { localStorage.setItem(LS + '-kal', JSON.stringify(this.extra)); return true; } catch (e) { return false; } },
+  loadSaved() {
+    try { this.extra = JSON.parse(localStorage.getItem(LS + '-kal')) || []; } catch (e) { this.extra = []; }
+    if (LOCAL) try { const g = JSON.parse(localStorage.getItem(LS + '-google')); if (g) { this.gcals = g.cals; this.graw = g.raw; this.synced = g.at; this.was = true; } } catch (e) { /* none */ }
+    this.merge(); if (this.raw.length) this.load = 'ok';
+  },
+  addCal(c) {
+    const before = this.extra; this.extra = [...before.filter((x) => x.id !== c.id), c];
+    if (!this.storeExtra()) { this.extra = before; this.storeExtra(); this.note = 'Kalendern är för stor för att sparas på den här enheten.'; this.draw(); return; }
+    this.merge(); this.load = 'ok'; this.first = false; this.note = `${c.summary} är tillagd med ${c.events.length} händelser.`; this.draw();
+  },
+  dropCal(id) { this.extra = this.extra.filter((x) => x.id !== id); const { [id]: _, ...rest } = this.prefs.cals; this.prefs.cals = rest; this.storeExtra(); this.merge(); this.keep({}); if (!this.raw.length) this.sync(); },
+  async addFile(input) {
+    const f = input.files[0]; if (!f) return; this.note = 'Läser filen …'; this.draw();
+    try { if (f.size > 2e7) throw new Error('Filen är för stor.'); const name = f.name.replace(/\.ics$/i, ''), k = window.arshjulLasFil(await f.text(), FIRST, LAST, name); this.addCal({ id: 'fil:' + k.name, summary: k.name, extra: true, events: k.events }); }
+    catch (e) { this.note = /ingen kalenderfil|för stor/.test(e.message) ? e.message : 'Filen gick inte att läsa.'; this.draw(); }
+    input.value = '';
+  },
+  async fetchLink(url) {
+    const tries = [url, ...(window.ARSHJUL?.linkProxy ? [window.ARSHJUL.linkProxy + '?url=' + encodeURIComponent(url)] : [])]; let text;
+    for (const u of tries) { try { const r = await fetch(u, { credentials: 'omit' }); if (r.ok) { text = await r.text(); break; } } catch (e) { /* blocked: try the next way */ } }
+    if (text == null) throw new Error('blocked'); return window.arshjulLasFil(text, FIRST, LAST, new URL(url).hostname);
+  },
+  async addLink() {
+    const el = document.getElementById('kallank'), url = el.value.trim().replace(/^webcal:/i, 'https:'); if (!/^https:\/\/[^\s]+$/i.test(url)) { this.note = 'Länken ska börja med https:// eller webcal://.'; this.draw(); return; }
+    this.note = 'Hämtar kalendern …'; this.draw();
+    try { const k = await this.fetchLink(url); el.value = ''; this.addCal({ id: 'lank:' + url, url, summary: k.name, extra: true, events: k.events }); }
+    catch (e) { this.note = e.message === 'blocked' ? 'Länken gick inte att hämta. De flesta kalendertjänster stoppar hämtning direkt från en webbsida. Ladda ner kalendern som fil i stället, eller sätt upp kalenderhämtaren enligt README.' : 'Länken ledde inte till en kalender.'; this.draw(); }
+  },
+  async syncLinks() { const l = this.extra.filter((x) => x.url); if (!l.length) return; await Promise.all(l.map(async (c) => { try { c.events = (await this.fetchLink(c.url)).events; } catch (e) { /* keep the last copy */ } })); this.storeExtra(); },
+  async google() {
+    const G = window.arshjulGoogle; if (G.signedIn()) { G.logout(); this.gcals = []; this.graw = []; this.was = this.relog = false; try { localStorage.removeItem(LS + '-google'); } catch (e) { /* none */ } this.note = 'Google är frånkopplat.'; this.merge(); this.sync(); return; }
+    try { await G.login(); this.note = 'Hämtar från Google …'; await this.sync(true); this.note = this.relog || this.first ? 'Det gick inte att hämta från Google.' : 'Google Calendar är kopplad.'; } catch (e) { this.note = e.message || 'Inloggningen misslyckades.'; } this.draw();
+  },
+  demo() {
+    const ev = [], day = (s, n, m = n + 1, x = {}) => ev.push({ summary: s, start: { date: iso(TODAY + n) }, end: { date: iso(TODAY + m) }, ...x }), at = (s, n, h, l) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n); const t = (x) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, x * 60).toISOString(); ev.push({ summary: s, start: { dateTime: t(h) }, end: { dateTime: t(h + l) } }); };
+    for (let n = -60; n < 300; n++) { const w = dow(TODAY + n); if (w === 1) at('Lektion', n, 8.5, 1.5); if (w === 3 && n % 2) at('Elevsamtal', n, 13, 1); if (w === 2) at('Träning', n, 18, 1.5); if (w === 5 && n % 3 === 0) at('Middag', n, 18, 3); }
+    at('Lunch', 0, 12, 1); at('Bio', 0, 19, 2.5); day('Fjällresa', 40, 46); day('Seglarvecka', 200, 207); day('Studiedag', 24); this.addCal({ id: 'demo', summary: 'Exempel', extra: true, events: ev });
+  },
+  area(c) { return this.prefs.cals[c.id] || defaultArea(c); },
+  build() {
+    const seen = new Set(), out = [];
+    this.raw.forEach(({ c, got }) => {
+      const base = this.area(c); if (base === 'Av') return; const holiday = /#holiday@/.test(c.id);
+      got.forEach((e) => {
+        if (!e.start || e.status === 'cancelled' || (e.attendees || []).some((x) => x.self && x.responseStatus === 'declined')) return;
+        const title = (e.summary || 'Utan titel').trim(); if (holiday && !/^(allmän helgdag|public holiday)/i.test(e.description || '') && !/^(julafton|nyårsafton|midsommarafton)$/i.test(title)) return;
+        let a, b, from, to;
+        if (e.start.date) { a = D(e.start.date); b = Math.max(a, D((e.end && e.end.date) || e.start.date) - 1); }
+        else { const s = new Date(e.start.dateTime), t = new Date((e.end && e.end.dateTime) || e.start.dateTime); a = b = dayOf(s); from = s.getHours() + s.getMinutes() / 60; to = from + (t - s) / 36e5; if (to - from >= 24) { b = dayOf(new Date(t - 1)); from = to = undefined; } }
+        const k = title.toLowerCase() + a + '|' + (from ?? ''); if (isNaN(a) || seen.has(k)) return; seen.add(k);
+        const area = this.prefs.names[title.toLowerCase()] || (base === 'Privat' && !holiday ? (WORK.test(title) ? 'Jobb' : FUN.test(title) ? 'Fritid' : base) : base);
+        out.push({ title, area, a, b, long: b > a, from, to, place: e.location || '', cal: c.summary || '' });
+      });
+    });
+    this.EV = out.sort((p, q) => p.a - q.a || (p.from ?? -1) - (q.from ?? -1)); this.ver++;
+  },
+
+  // ---- Motion
+  fit() {
+    const pad = getComputedStyle(document.getElementById('edge')), px = (k) => parseFloat(pad['padding' + k]) || 0, top = px('Top'), left = px('Left'), w = innerWidth - left - px('Right'), h = innerHeight - top - px('Bottom'); if (/^(INPUT|SELECT)$/.test(document.activeElement?.tagName) && document.activeElement.type === 'text' && w === this.lastW) return; this.lastW = w;
+this.wide = w > h * 1.15;
+    this.u = this.wide ? Math.min(h / Math.max(360, Math.min(600, h)), w / 640) : Math.min(w / 390, h / 600); this.H = h / this.u; this.W = this.wide ? w / this.u : 390;
+    // Lying down: the wheel fills the left side, the pages the right. Standing: wheel on top, pages below
+    this.DW = this.wide ? Math.min(this.H + 8, this.W * 0.48) : 390; this.PW = this.wide ? this.W - this.DW : 390; this.dialTop = this.wide ? 0 : 70;
+    host.style.width = this.W + 'px'; host.style.height = this.H + 'px'; host.style.top = top + 'px'; host.style.left = left + w / 2 + 'px'; host.style.transform = `scale(${this.u}) translateX(-50%)`; this.draw();
+  },
+  full() { return document.fullscreenElement || document.webkitFullscreenElement; },
+  async flipFull() {
+    const d = document, el = d.documentElement;
+    try { if (this.full()) await (d.exitFullscreen || d.webkitExitFullscreen).call(d); else await (el.requestFullscreen || el.webkitRequestFullscreen).call(el, { navigationUI: 'hide' }); }
+    catch (e) { this.noFull = true; this.tell = 'Helskärm går inte här. Öppna i Chrome.'; this.draw(); setTimeout(() => { this.tell = ''; this.draw(); }, 6000); }
+  },
+  size(z = this.s.z) {
+    if (this.wide) { const K = Math.min((this.H - 12) / 604, (this.DW - 8) / 600), k = K * Math.pow(1.6 / 0.6, z); return { b: K / 0.6, k, cy: 4 + 302 * k + (1 - z) * (this.H / 2 + 7 * K - 4 - 302 * K), h: this.H }; } const b = Math.min(1, (this.H * 0.45) / 372), k = b * 0.6 * Math.pow(1.6 / 0.6, z); return { b, k, cy: 4 + 302 * k, h: (372 - 72 * z) * b }; },
+  set(o) { Object.assign(this.s, o); this.draw(); },
+  draw() { if (!this.queued) { this.queued = true; queueMicrotask(() => { this.queued = false; this.paint(); patch(host, VIEW, this.view()); }); } },
+  to(goal) {
+    Object.assign(this.goal, goal); this.goal.f = Math.max(MINF, Math.min(MAXF, this.goal.f)); if (this.raf) return; let last = performance.now();
+    const step = (now) => {
+      const q = still.matches ? 1 : 1 - Math.exp(-Math.max(1, now - last) / (this.held ? 25 : 130)), g = this.goal, s = this.s; last = now;
+      const lim = { f: 0.02, z: 0.002, p: 0.002 }; let near = true; Object.keys(lim).forEach((k) => { s[k] += (g[k] - s[k]) * (k === 'p' ? 1 - Math.pow(1 - q, 1.6) : q); if (Math.abs(g[k] - s[k]) > lim[k]) near = false; });
+      if (near) Object.assign(s, g); this.raf = near ? 0 : requestAnimationFrame(step); this.draw();
+    };
+    this.raf = requestAnimationFrame(step);
+  },
+  track(ev, move, end) {
+    const stop = (e) => { ['pointermove', 'pointerup', 'pointercancel'].forEach((n) => removeEventListener(n, n === 'pointermove' ? on : stop)); this.held = false; end(e); };
+    const on = (e) => { if (e.pointerId === ev.pointerId) move(e); };
+    addEventListener('pointermove', on); addEventListener('pointerup', stop); addEventListener('pointercancel', stop); this.held = true;
+  },
+  spin(ev) {
+    if (ev.button || this.held || ev.target.closest('[data-stop]')) return; const R = host.getBoundingClientRect(), u = this.u, { cy } = this.size();
+    const at = (e) => Math.atan2((e.clientY - R.top) / u - this.dialTop - cy, (e.clientX - R.left) / u - this.DW / 2);
+    let prev = at(ev), f = this.s.f, moved = 0, v = 0, t = performance.now(); const x0 = ev.clientX, y0 = ev.clientY; this.goal.f = f;
+    this.track(ev, (e) => {
+      const a = at(e), d = Math.atan2(Math.sin(a - prev), Math.cos(a - prev)), now = performance.now(); moved = Math.max(moved, Math.hypot(e.clientX - x0, e.clientY - y0) / u); prev = a; if (moved < 6) return;
+      f = Math.max(MINF, Math.min(MAXF, f - d / TURN)); v = 0.6 * v + (0.4 * (-d / TURN)) / Math.max(4, now - t); t = now; this.to({ f });
+    }, (e) => {
+      if (moved < 6) {
+        if (e.type !== 'pointerup') return; const w = at(e) + Math.PI / 2; let n = Math.round(this.s.f + Math.atan2(Math.sin(w), Math.cos(w)) / TURN); const { S, E } = this.span(); if (n < S) n += 365; if (n >= E) n -= 365;
+        const reach = this.s.z > 0.5 ? 1 : 5, hit = this.EV.filter((x) => Math.abs(x.a - n) <= reach).sort((p, q) => Math.abs(p.a - n) - Math.abs(q.a - n))[0]; this.to({ f: hit ? hit.a : n });
+      } else this.to({ f: Math.round(f + (performance.now() - t < 80 ? v * 160 : 0)) });
+    });
+  },
+  vis(o = this.prefs.order, h = this.prefs.hide) { return o.filter((x) => !h[x]); },
+  page(tab) { if (tab !== this.prefs.tab) this.keep({ tab }); this.to({ p: this.vis().indexOf(tab) }); },
+  swipe(ev) {
+    if (ev.button || this.held || ev.target.closest('input')) return; const x0 = ev.clientX, v = this.vis(), i = v.indexOf(this.prefs.tab); this.moved = false;
+    this.track(ev, (e) => { const d = (e.clientX - x0) / this.u; if (Math.abs(d) > 8) this.moved = true; if (this.moved) this.to({ p: Math.max(-0.15, Math.min(v.length - 0.85, i - d / this.PW)) }); }, (e) => {
+      if (!this.moved) return; const d = (e.clientX - x0) / this.u; this.page(v[Math.max(0, Math.min(v.length - 1, i + (Math.abs(d) > 45 && e.type === 'pointerup' ? -Math.sign(d) : 0)))]); setTimeout(() => { this.moved = false; }, 30);
+    });
+  },
+
+  // ---- Theme
+  colors() { return this.prefs.theme === 'Eget' ? this.prefs.own : THEMES[this.prefs.theme] || THEMES.Djuphav; },
+  paint() {
+    const c = this.colors(), k = JSON.stringify(c); if (this.painted === k) return; this.painted = k;
+    const set = (n, v) => document.documentElement.style.setProperty('--' + n, v), mix = (n, p) => set(n, `color-mix(in srgb, ${c.fg} ${p}%, ${c.bg})`);
+    PARTS.forEach(([n]) => { set(n, c[n]); if (n !== 'bg' && n !== 'fg') set('ink-' + n, contrast(c[n], '#0b1115') >= contrast(c[n], '#ffffff') ? '#0b1115' : '#ffffff'); });
+    const dark = lum(c.fg) > lum(c.bg); set('hi', dark ? '#ffffff' : '#000000'); document.documentElement.style.colorScheme = dark ? 'dark' : 'light'; document.documentElement.style.background = document.body.style.background = c.bg;
+    [['s1', 5], ['s2', 8], ['s3', 12], ['s4', 15], ['s5', 24], ['s7', 34], ['s8', 58], ['mute', 76]].forEach(([n, p]) => mix(n, p));
+    set('free-text', `color-mix(in srgb, ${c.ledig} 45%, ${c.fg})`); set('free-line', `color-mix(in srgb, ${c.ledig} 60%, ${c.fg})`);
+  },
+
+  // ---- The rings, redrawn only when the shown year or the events change
+  span() {
+    const n = Math.round(this.s.f), d = dt(n), y = d.getUTCFullYear(), Y = (yy, mm) => Math.round(Date.UTC(yy, mm, 1) / 864e5);
+    if (this.prefs.start === 'Januari') return { S: Y(y, 0), E: Y(y + 1, 0) }; if (this.prefs.start === 'Augusti') { const q = d.getUTCMonth() >= 7 ? y : y - 1; return { S: Y(q, 7), E: Y(q + 1, 7) }; }
+    return { S: monthStart(n, -2), E: monthStart(n, 10) };
+  },
+  rings(S, E, k) {
+    const r0 = +Math.max(5.5, 4.2 / k).toFixed(1), key = [S, E, this.ver, r0].join(); if (this.ringKey === key) return this.ring; this.ringKey = key;
+    const w = { months: '', weeks: '', busy: '', free: '', days: '', weekend: '', off: '', today: '', Jobb: '', Privat: '', Fritid: '' }, months = [], weeks = [], EV = this.EV.filter((e) => e.a < E && e.b >= S), off = new Set(), seen = {};
+    EV.forEach((e) => { if (e.area === 'Ledig') for (let n = Math.max(S, e.a); n <= Math.min(E - 1, e.b); n++) off.add(n); });
+    for (let n = S; n < E;) { const nx = monthStart(n, 1); w.months += sector(106, 154, n, nx, 2); months.push({ label: MON[dt(n).getUTCMonth()], n: (n + nx) / 2 }); n = nx; }
+    for (let n = S; n < E;) { const nx = Math.min(E, n - dow(n) + 7), has = EV.filter((e) => e.a < nx && e.b >= n && e.area !== 'Ledig'); let q = 0; for (let i = n; i < nx; i++) if (dow(i) < 5 && off.has(i)) q++; const free = q > 2; w[free ? 'free' : has.length > 4 ? 'busy' : 'weeks'] += sector(157, 187, n, nx, 1.5); if (nx - n > 3) weeks.push({ label: weekNo(n), n: (n + nx) / 2, free }); n = nx; }
+    for (let n = S; n < E; n++) w[off.has(n) ? 'off' : dow(n) > 4 ? 'weekend' : 'days'] += sector(190, 230, n, n + 1, 1);
+    EV.forEach((e) => { if (e.area === 'Ledig') return; const id = e.area + e.a + e.long + (e.long ? e.b : ''); if (seen[id]) return; seen[id] = 1; const r = LANE[e.area], t = ang(e.a + 0.5); w[e.area] += e.long ? sector(r - r0, r + r0, Math.max(S, e.a), Math.min(E, e.b + 1), 0) : dot(r * Math.cos(t), r * Math.sin(t), r0); });
+    if (TODAY >= S && TODAY < E) w.today = sector(186, 238, TODAY - 0.2, TODAY + 1.2, 0); w.edge = `M${pt(106, ang(S))}L${pt(294, ang(S))}`;
+    return (this.ring = { w, months, weeks });
+  },
+
+  view() {
+    const s = this.s, P = this.prefs, { b, k, cy, h } = this.size(), day = Math.round(s.f), df = day - TODAY, { S, E } = this.span(), R = this.rings(S, E, k), on = this.EV;
+    const lab = (r, n, label, size, fill) => { const t = ang(n, s.f); let g = (t * 180) / Math.PI + 90; if (Math.sin(t) > 0.05) g += 180; return { label, size, fill, t: `translate(${pt(r, t)}) rotate(${g.toFixed(2)})` }; };
+    const texts = R.months.map((m) => lab(130, m.n, m.label, Math.max(17, 13 / k).toFixed(1), 'var(--fg)')); if (k > 0.9) R.weeks.forEach((m) => { if (Math.cos((m.n - s.f) * TURN) > 0.75) texts.push(lab(172, m.n, m.label, 13, m.free ? 'var(--ink-ledig)' : 'var(--fg)')); });
+    const span = (e) => dm(e.a) + '–' + dm(e.b), timed = (n) => on.filter((e) => e.a === n && !e.long), longs = (n) => on.filter((e) => e.long && e.a <= n && e.b >= n), at = (e) => (e.from == null ? 'Hela dagen' : hm(e.from) + (e.to > e.from ? '–' + hm(e.to) : ''));
+    const spinTo = (n) => () => { if (!this.moved) this.to({ f: n }); }, open = (e) => () => { if (!this.moved) { this.set({ detail: e }); if (day < e.a || day > e.b) this.to({ f: e.a }); } };
+    // Every page gets the height that is left and sizes its content to it, so nothing ever scrolls
+    const wide = this.wide, tabTop = wide ? 58 : 70 + h, tabH = wide ? 42 : 47, listTop = tabTop + tabH, room = this.H - listTop - 12 - (wide ? 10 : 14), X0 = 16, WD = this.PW - 32, cx = this.DW / 2, full = !this.noFull && !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+    const ev = (e, when, x, y, w, bh, stack) => { const need = 0.59 * (stack ? Math.max(e.title.length, when.length * 0.88) : e.title.length + when.length * 0.88 + 1.5), cap = Math.min(17, stack ? bh * 0.37 : bh * 0.5), fs = Math.max(Math.min(13, cap), Math.min(cap, (w - 18) / need)); return { ev: true, title: e.title, when, x, y: 12 + y, w, h: bh, fs, pad: Math.min(14, 6 + w / 45), bg: COL(e.area), ink: INK(e.area), dir: stack ? 'column' : 'row', just: stack ? 'center' : 'space-between', align: stack ? 'flex-start' : 'center', go: open(e) }; };
+    const gap = (t, x, y, w, bh) => ({ gap: t, x, y: 12 + y, w, h: bh, fs: Math.min(15, bh * 0.52), pad: 10 });
+    const plus = (n, x, y, w, bh, act) => ({ head: n ? '+' + n + ' till' : 'Visa de första', x, y: 12 + y, w, h: bh, fs: Math.min(16, bh * 0.5), ink: 'var(--fg)', back: 'var(--s4)', at: 'center', go: () => { if (!this.moved) act(); } });
+    const cutTo = (tab, list, cap) => { if (list.length <= cap) return { list }; const id = tab + day, n = Math.max(1, cap - 1), i = s.more?.k === id ? s.more.i : 0, from = i * n, left = list.length - from - n; return { list: list.slice(from, from + n), left: Math.max(0, left), act: () => this.set({ more: { k: id, i: left > 0 ? i + 1 : 0 } }) }; };
+    const fill = (tab) => {
+      const out = [];
+      if (tab === 'Att göra') {
+        const u = Math.min(50, Math.max(36, (room - 52) / Math.max(1, this.todos.length))), part = cutTo(tab, this.todos, Math.max(1, Math.floor((room - 52) / u)));
+        const add = () => { const el = document.getElementById('todo'), text = el.value.trim(); if (!text) return el.focus(); el.value = ''; this.setTodo({ id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), text, done: false, at: Date.now() }); };
+        out.push({ add, key: (e) => { if (e.key === 'Enter') { add(); e.target.blur(); } }, y: 12 });
+        part.list.forEach((t, i) => out.push({ todo: t.text, done: t.done, delLabel: 'Ta bort ' + t.text, y: 64 + i * u, h: u, fs: Math.min(17, u * 0.42), flip: () => this.setTodo({ ...t, done: !t.done }), del: () => this.delTodo(t.id) }));
+        if (part.act) out.push(plus(part.left, X0, 52 + part.list.length * u + 3, WD, u - 6, part.act)); return out;
+      }
+      if (this.load !== 'ok') return [{ note: this.load === 'wait' ? 'Hämtar kalendern …' : this.load, retryLabel: this.first ? 'Lägg till kalender' : 'Försök igen', retry: this.load === 'wait' ? null : () => (this.first ? this.set({ sheet: 'Ny' }) : this.sync(true)) }];
+      if (tab === 'Dag') {
+        const rows = longs(day).map((e) => [1, e, span(e)]), list = timed(day), hrs = list.filter((e) => e.from != null); let c = 8;
+        list.forEach((e) => { if (e.from != null) { if (e.from - c >= 1 && c < 21) rows.push([0.72, null, 'Ledigt ' + hm(c) + '–' + hm(e.from)]); c = Math.max(c, e.to); } rows.push([1, e, at(e)]); });
+        if (!hrs.length) rows.push([0.9, null, list.length || rows.length ? 'Inget mer inlagt' : 'Inget inlagt']); else if (21 - c >= 1) rows.push([0.72, null, 'Ledigt från ' + hm(c)]);
+        const LOW = 33, tight = rows.reduce((t, x) => t + x[0], 0) * LOW > room, part = tight && wide && rows.filter((x) => x[1]).length > room / LOW ? { list: [] } : cutTo(tab, tight ? rows.filter((x) => x[1]) : rows, tight ? Math.max(2, Math.floor(room / LOW)) : 99);
+        if (!part.list.length && !part.act) { const l = rows.filter((x) => x[1]), n = Math.floor(room / LOW), two = cutTo(tab, l, n * 2), all = two.list.length + (two.act ? 1 : 0), per = Math.ceil(all / 2), u = Math.min(56, room / per), w = (WD - 6) / 2, at2 = (i) => [X0 + Math.floor(i / per) * (w + 6), (i % per) * u]; two.list.forEach(([, e, t], i) => out.push(ev(e, t, ...at2(i), w, u - 4))); if (two.act) out.push(plus(two.left, ...at2(two.list.length), w, u - 4, two.act)); return out; }
+        const u = Math.min(56, room / (part.list.reduce((t, x) => t + x[0], 0) + (part.act ? 1 : 0))), g = Math.min(6, u * 0.12); let y = 0;
+        part.list.forEach(([wt, e, t]) => { out.push(e ? ev(e, t, X0, y, WD, u * wt - g) : gap(t, X0, y, WD, u * wt - g)); y += u * wt; }); if (part.act) out.push(plus(part.left, X0, y, WD, u - g, part.act));
+      }
+      if (tab === 'Vecka') {
+        const C = WD > 420 ? 3 : 2, mon = day - dow(day), wide = on.filter((e) => e.long && e.a < mon + 7 && e.b >= mon).slice(0, 2), days = Array.from({ length: 7 }, (_, i) => timed(mon + i)), need = days.map((l) => Math.max(1, Math.ceil(l.length / C))), cap = Math.max(7 + wide.length, Math.floor(room / 31));
+        while (wide.length + need.reduce((t, x) => t + x, 0) > cap && Math.max(...need) > 1) need[need.indexOf(Math.max(...need))]--;
+        const u = Math.min(52, room / (wide.length + need.reduce((t, x) => t + x, 0))), g = Math.min(5, u * 0.14); let y = 0; wide.forEach((e) => { out.push(ev(e, span(e), X0, y, WD, u - g)); y += u; });
+        days.forEach((l, i) => {
+          const n = mon + i, x = X0 + 62, w = WD - 62, cw = (w - 4 * (C - 1)) / C; out.push({ head: DAYS[i].slice(0, 3) + ' ' + dt(n).getUTCDate(), x: X0, y: 12 + y, w: 60, h: u - g, fs: Math.min(16, u * 0.48), ink: n === TODAY ? 'var(--hi)' : 'var(--mute)', back: 'transparent', at: 'left', go: spinTo(n) });
+          if (!l.length) out.push(gap('Ledigt', x, y, w, u - g)); const fits = need[i] * C >= l.length, few = fits ? l : l.slice(0, need[i] * C - 1);
+          if (!fits) out.push(plus(l.length - few.length, x + (C - 1) * (cw + 4), y + (need[i] - 1) * u, cw, u - g, () => { this.to({ f: n }); if (this.vis().includes('Dag')) this.page('Dag'); }));
+          few.forEach((e, j) => { const last = fits && j === l.length - 1, col = j % C; out.push(ev(e, e.from == null ? '' : hm(e.from), x + col * (cw + 4), y + Math.floor(j / C) * u, last ? w - col * (cw + 4) : cw, u - g)); }); y += u * need[i];
+        });
+      }
+      if (tab === 'Tidslinje') {
+        const MC = WD > 420 ? 3 : 2, l = on.filter((e) => e.b >= day && e.a < day + 31).sort((p, q) => Math.max(day, p.a) - Math.max(day, q.a) || (p.from ?? -1) - (q.from ?? -1)), part = cutTo(tab, l, Math.max(2, Math.floor(room / 40) * MC)), few = part.list, all = few.length + (part.act ? 1 : 0), cols = all > 6 || all * 33 > room ? (all > Math.floor(room / 40) * 2 ? MC : 2) : 1, per = Math.ceil(all / cols), u = Math.min(56, room / Math.max(1, per)), g = Math.min(5, u * 0.12), w = (WD - 5 * (cols - 1)) / cols, spot = (i) => [X0 + Math.floor(i / per) * (w + 5), (i % per) * u];
+        few.forEach((e, i) => out.push(ev(e, e.long ? span(e) : dm(e.a), ...spot(i), w, u - g, cols > 1 && u > 34))); if (part.act) out.push(plus(part.left, ...spot(few.length), w, u - g, part.act)); if (!l.length) out.push(gap('Inget inlagt den närmaste månaden', X0, 0, WD, 44));
+      }
+      return out;
+    };
+    const count = timed(day).length + longs(day).length, rel = df === 0 ? 'Idag' : df === 1 ? 'Imorgon' : df === -1 ? 'Igår' : df > 0 ? 'Om ' + df + ' dagar' : -df + ' dagar sedan', next = on.find((e) => e.area === 'Ledig' && e.a > TODAY) || on.find((e) => e.a > TODAY);
+    const vis = this.vis(), tabs = (list, cur, go) => list.map((label) => ({ label, on: cur === label, line: cur === label ? 'var(--hi)' : 'transparent', fg: cur === label ? 'var(--hi)' : 'var(--mute)', go: () => go(label) })), year = dt(day).getUTCFullYear() !== dt(TODAY).getUTCFullYear() ? ' ' + dt(day).getUTCFullYear() : '';
+    return {
+      title: name(day), titleF: Math.min(27, (this.PW - 76 - (full ? 44 : 0) - (this.relog ? 44 : 0)) / 0.614 / name(day).length).toFixed(1), wide, tall: !wide, headL: this.wide ? this.DW + 16 : 20, headW: this.PW - (wide ? 24 : 28), headT: wide ? 2 : 6, headH: wide ? 56 : 60,
+      dialT: this.dialTop, dialW: this.DW.toFixed(1), svgH: wide ? this.H.toFixed(1) : 372, box: `0 0 ${this.DW.toFixed(1)} ${wide ? this.H.toFixed(1) : 372}`, hubX: (cx - 60).toFixed(1), btnX: wide ? 6 : 12, btnY: wide ? 6 : 2, btnP: wide ? 0 : 14, btnF: wide ? 13 : 15, btnH: wide ? 44 : 40, todayLabel: wide ? 'Idag' : 'Till idag', zoomIcon: 'M14.5 14.5L19 19M6.5 9.5h6' + (this.goal.z ? '' : 'M9.5 6.5v6'),
+      tabL: (wide ? this.DW : 0) + 16, tabW: WD.toFixed(1), tabH, colL: wide ? this.DW.toFixed(1) : 0, colW: this.PW.toFixed(1), inW: WD.toFixed(1), relog: this.relog && (() => this.google()), canFull: full, flipFull: () => this.flipFull(), fullLabel: this.full() ? 'Lämna helskärm' : 'Helskärm', fullIcon: this.full() ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
+      under: this.tell ? this.tell : this.busy && this.load === 'wait' ? 'Hämtar kalendern …' : df ? rel + ', vecka ' + weekNo(day) + year : next ? 'Vecka ' + weekNo(day) + ', ' + (next.a - TODAY === 1 ? '1 dag' : next.a - TODAY + ' dagar') + ' till ' + next.title : 'Vecka ' + weekNo(day), w: R.w, texts,
+      spin: (e) => this.spin(e), swipe: (e) => this.swipe(e), dialH: h.toFixed(1), tabTop: tabTop.toFixed(1), listTop: listTop.toFixed(1), zoomT: `translate(${cx.toFixed(1)} ${cy.toFixed(2)}) scale(${k.toFixed(4)})`, turn: `rotate(${((((TODAY - s.f) * TURN * 180) / Math.PI) % 360).toFixed(3)})`,
+      hubY: (cy - 30).toFixed(1), hubF: b < 0.85 ? 16 : 18, hubO: Math.max(0, 1 - s.z * 4).toFixed(2), hub1: rel, hub2: this.load !== 'ok' ? '' : count ? count + (count > 1 ? ' händelser' : ' händelse') : 'Inget inlagt',
+      away: day !== TODAY, toToday: () => this.to({ f: TODAY }), flipZoom: () => { this.to({ z: this.goal.z ? 0 : 1 }); this.draw(); }, zoomLabel: this.goal.z ? 'Hela året' : 'Zooma in',
+      tabs: tabs(vis, P.tab, (t) => this.page(t)), track: `translateX(${(-s.p * this.PW).toFixed(2)}px)`, pages: vis.map((label, i) => ({ label, x: i * this.PW, boxes: Math.abs(i - s.p) < 1 ? fill(label) : [] })),
+      openSheet: () => this.set({ sheet: 'Utseende', detail: null }), close: () => this.set({ sheet: '', detail: null }), detail: s.detail && this.detail(s.detail, span, at), sheet: s.sheet && this.sheet(tabs)
+    };
+  },
+  detail(e, span, at) {
+    return { title: e.title, when: e.long ? span(e) : name(e.a) + ', ' + at(e).toLowerCase(), place: e.place, cal: e.cal, areas: AREAS.map((a) => ({ label: a, on: a === e.area, ring: a === e.area ? 'var(--hi)' : 'transparent', bg: COL(a), ink: INK(a), set: () => { this.s.detail = { ...e, area: a }; this.prefs.names = { ...this.prefs.names, [e.title.toLowerCase()]: a }; this.build(); this.keep({}); } })) };
+  },
+  sheet(tabs) {
+    const s = this.s, P = this.prefs, wide = this.wide, gc = wide ? (this.cals.length > 8 ? 3 : 2) : 1, n = Math.max(1, Math.ceil(this.cals.length / gc)), h = Math.min(this.H - (wide ? 10 : 20), s.sheet === 'Kalendrar' ? 190 + n * 46 : s.sheet === 'Ny' ? (wide ? 290 : LOCAL ? 440 : 260) : wide ? 330 : 440), rh = Math.min(46, (h - 185) / n), g = (k) => `repeat(${k},minmax(0,1fr))`, t = this.synced && new Date(this.synced);
+    return { h, g4: g(wide ? 4 : 2), g3: g(wide ? 3 : 2), g2: g(wide ? 2 : 1), gc: g(gc), tabs: tabs(['Utseende', 'Sidor', 'Kalendrar'], s.sheet === 'Ny' ? 'Kalendrar' : s.sheet, (x) => this.set({ sheet: x })), look: s.sheet === 'Utseende', pages: s.sheet === 'Sidor', cals: s.sheet === 'Kalendrar', fresh: s.sheet === 'Ny',
+      add: () => { this.note = ''; this.set({ sheet: 'Ny' }); }, google: LOCAL && window.arshjulGoogle.ready && (() => this.google()), googleLabel: LOCAL && window.arshjulGoogle.signedIn() ? 'Koppla från Google' : 'Logga in med Google', file: (e) => this.addFile(e.target), link: LOCAL && (() => this.addLink()), linkKey: (e) => { if (e.key === 'Enter') this.addLink(); }, demo: LOCAL && !this.extra.some((x) => x.id === 'demo') && (() => this.demo()),
+      note: this.note || 'Kalenderfiler får du genom att exportera från till exempel Outlook, Apple Kalender eller Facebook. De sparas bara på den här enheten.',
+      themes: Object.keys(THEMES).map((k) => { const c = THEMES[k]; return { label: k, on: P.theme === k, back: c.bg, text: c.fg, c1: c.jobb, c2: c.privat, c3: c.fritid, ring: P.theme === k ? 'var(--hi)' : 'var(--s5)', go: () => this.keep({ theme: k }) }; }),
+      colors: PARTS.map(([p, label]) => ({ label, value: this.colors()[p], set: (e) => this.keep({ own: { ...this.colors(), [p]: e.target.value }, theme: 'Eget' }) })),
+      order: P.order.map((label, i) => ({ label, on: !P.hide[label], upLabel: 'Flytta upp ' + label, dim: i ? 1 : 0.3, flip: () => { const hide = { ...P.hide, [label]: !P.hide[label] }; if (this.vis(P.order, hide).length) { P.hide = hide; this.fixTab(); } this.keep({}); }, up: () => { if (!i) return; const o = [...P.order]; [o[i - 1], o[i]] = [o[i], o[i - 1]]; P.order = o; this.fixTab(); this.keep({}); } })),
+      starts: ['Glidande', 'Januari', 'Augusti'].map((a) => ({ label: a, on: P.start === a, ring: P.start === a ? 'var(--hi)' : 'var(--s5)', set: () => this.keep({ start: a }) })),
+      list: this.cals.map((c) => ({ extra: c.extra, name: c.summary + (this.failed.includes(c.id) ? ' (kunde inte hämtas)' : ''), area: this.area(c), color: this.area(c) === 'Av' ? 'var(--s5)' : COL(this.area(c)), h: rh, sh: Math.min(36, rh - 4), fs: Math.min(16, rh * 0.45), set: (e) => { if (e.target.value === 'Ta bort') { this.dropCal(c.id); return; } const was = this.area(c); this.prefs.cals = { ...P.cals, [c.id]: e.target.value }; this.build(); this.keep({}); if (was === 'Av') this.sync(); } })),
+      synced: this.busy ? 'Hämtar …' : t ? 'Hämtad ' + hm(t.getHours() + t.getMinutes() / 60) : 'Inte hämtad', sync: () => this.sync(true) };
+  }
+};
+app.start();
+if (LOCAL && 'serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
