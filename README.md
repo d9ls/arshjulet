@@ -52,7 +52,7 @@ En hemlig kalenderlänk fungerar som ett lösord. Använd bara en mellanhand som
 
 ## Stor skärm
 
-Tryck på **Ordna** för att flytta delarna och ändra storlek. De andra delarna knuffas undan. Under **Vy** finns färdiga vyer, och där kan du dölja delar och spara egna vyer. Håll pekaren över en händelse för att se var den ligger i hjulet, veckan, dagen och tidslinjen.
+Tryck på **Zooma in** vid hjulet, eller rulla med mushjulet över det, för att se veckorna närmast. Tryck på **Ordna** för att flytta delarna och ändra storlek. De andra delarna knuffas undan. Under **Vy** finns färdiga vyer, och där kan du dölja delar och spara egna vyer. Håll pekaren över en händelse för att se var den ligger i hjulet, veckan, dagen och tidslinjen.
 
 ### Bakgrundsbild på datorn
 
