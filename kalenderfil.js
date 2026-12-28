@@ -2,6 +2,8 @@
 // Återkommande händelser vecklas ut mellan två dagar. Allt sker i webbläsaren.
 window.arshjulLasFil = (text, first, last, fallbackName) => {
   if (!/BEGIN:VCALENDAR/i.test(text)) throw new Error('Det här är ingen kalenderfil.');
+  // AI-svar kan ha text eller kodstaket runt kalendern, och tomma rader eller indrag inuti den.
+  text = text.slice(text.search(/BEGIN:VCALENDAR/i), text.toUpperCase().lastIndexOf('END:VCALENDAR') + 13 || undefined).replace(/\u00a0/g, ' ').split(/\r?\n/).filter((r) => r.trim() && !/^\s*```/.test(r)).map((r) => r.replace(/^\s+(?=(BEGIN|END|UID|DTSTAMP|DTSTART|DTEND|SUMMARY|DESCRIPTION|LOCATION|RRULE|VERSION|PRODID|STATUS)[:;])/, '')).join('\r\n');
   const root = ICAL.parse(text), all = Array.isArray(root[0]) ? root : [root];
   const events = [], from = new Date(first * 864e5), to = new Date(last * 864e5);
   let name = '';

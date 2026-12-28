@@ -1,6 +1,6 @@
 // Gör att appen startar även utan nät. Nätet används först, så nya versioner kommer direkt.
-const CACHE = 'arshjulet-3';
-const FILES = ['./', 'index.html', 'config.js', 'google.js', 'kalenderfil.js', 'vendor/ical.min.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+const CACHE = 'arshjulet-4';
+const FILES = ['./', 'index.html', 'config.js', 'google.js', 'kalenderfil.js', 'promptar.js', 'vendor/ical.min.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x.startsWith('arshjulet-') && x !== CACHE).map((x) => caches.delete(x)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {

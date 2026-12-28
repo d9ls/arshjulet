@@ -30,6 +30,14 @@ python3 -m http.server 8000
 
 Varje kalender får ett område: Jobb, Privat, Fritid, Ledig eller Av. Kalendrar från fil eller länk kan också tas bort i samma meny.
 
+### Skapa en kalender med AI
+
+Under **Lägg till > Skapa kalender med AI** finns färdiga promptar för studier, arbete, födelsedagar, hem och fritid. Välj en mall, fyll i det du vill, kopiera prompten till din egen AI och lägg sedan till filen eller klistra in svaret. Årshjulet skickar inget till någon AI.
+
+AI:n behöver kunna söka på webben för att hitta rätt datum. Kontrollera alltid viktiga datum mot källan.
+
+Nya mallar läggs till som en rad i `promptar.js`.
+
 ### Google Calendar
 
 1. Skapa ett projekt i [Google Cloud Console](https://console.cloud.google.com/) och slå på **Google Calendar API**.
@@ -74,6 +82,7 @@ Lägg aldrig egna kalenderfiler i repot. `.gitignore` stoppar `.ics`-filer.
 | `config.js` | Dina inställningar |
 | `google.js` | Google-inloggning och hämtning |
 | `kalenderfil.js` | Läser `.ics` |
+| `promptar.js` | Promptarna för att skapa kalendrar med AI |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Installation och start utan nät |
 | `proxy/worker.js` | Valfri kalenderhämtare |
 | `vendor/` | [ical.js](https://github.com/kewisch/ical.js) 2.2.1, licens MPL 2.0 |

@@ -136,13 +136,27 @@ h2{margin:0;font-size:22px;font-weight:600}
 <sc-if value="{{sheet.google}}"><button onclick="{{sheet.google}}" style="height:46px;border:1px solid var(--s5);border-radius:8px;background:var(--s2);font-weight:600">{{sheet.googleLabel}}</button></sc-if>
 <label style="position:relative;height:46px;border:1px solid var(--s5);border-radius:8px;background:var(--s2);font-weight:600;display:flex;align-items:center;justify-content:center;cursor:pointer">Välj kalenderfil (.ics)<input type="file" accept=".ics,text/calendar" onchange="{{sheet.file}}" aria-label="Välj kalenderfil" style="position:absolute;inset:0;width:100%;opacity:0;cursor:pointer"></label>
 <sc-if value="{{sheet.link}}"><div style="display:flex;gap:8px;height:46px"><input id="kallank" type="text" inputmode="url" autocomplete="off" autocapitalize="off" placeholder="Klistra in kalenderlänk" aria-label="Kalenderlänk" onkeydown="{{sheet.linkKey}}" style="flex:1;min-width:0;border:1px solid var(--s8);border-radius:8px;background:transparent;padding:0 12px;user-select:text;-webkit-user-select:text"><button onclick="{{sheet.link}}" style="border:0;border-radius:8px;padding:0 14px;background:var(--fg);color:var(--bg);font-weight:600">Hämta</button></div></sc-if>
+<button onclick="{{sheet.openAi}}" style="height:46px;border:0;border-radius:8px;background:var(--fg);color:var(--bg);font-weight:600">Skapa kalender med AI</button>
 <sc-if value="{{sheet.demo}}"><button onclick="{{sheet.demo}}" style="height:46px;border:1px solid var(--s5);border-radius:8px;background:transparent">Prova med exempel</button></sc-if>
 <div role="status" style="font-size:15px;line-height:20px;color:var(--mute);min-height:40px">{{sheet.note}}</div>
+</div></sc-if>
+<sc-if value="{{sheet.ai}}"><div style="display:grid;grid-template-columns:{{sheet.g2}};gap:8px 20px">
+<div style="display:grid;gap:8px;align-content:start">
+<label style="display:block;font-size:14px;color:var(--mute)">Vad ska kalendern innehålla?<select id="mall" onchange="{{sheet.ai.pick}}" data-value="{{sheet.ai.id}}" style="display:block;margin-top:2px;color:var(--fg);flex:1;min-width:0;width:100%;height:44px;border:1px solid var(--s8);border-radius:8px;background:var(--bg);padding:0 12px;font-size:16px;user-select:text;-webkit-user-select:text;font-weight:600"><sc-for list="{{sheet.ai.groups}}" as="g"><optgroup label="{{g.label}}"><sc-for list="{{g.list}}" as="m"><option value="{{m.id}}">{{m.label}}</option></sc-for></optgroup></sc-for></select></label>
+<sc-for list="{{sheet.ai.fields}}" as="f"><label style="display:block;font-size:14px;color:var(--mute)">{{f.label}}<input id="{{f.id}}" type="text" maxlength="300" autocomplete="off" value="{{f.value}}" placeholder="{{f.hint}}" oninput="{{f.set}}" style="display:block;margin-top:2px;color:var(--fg);flex:1;min-width:0;width:100%;height:44px;border:1px solid var(--s8);border-radius:8px;background:var(--bg);padding:0 12px;font-size:16px;user-select:text;-webkit-user-select:text"></label></sc-for>
+</div>
+<div style="display:grid;gap:8px;align-content:start">
+<button onclick="{{sheet.ai.copy}}" style="height:46px;border:0;border-radius:8px;background:var(--fg);color:var(--bg);font-weight:600">1. Kopiera prompten</button>
+<div style="display:flex;align-items:center;gap:8px;font-size:15px"><span class="one" style="flex:none">2. Klistra in i din AI</span><sc-for list="{{sheet.ai.links}}" as="l"><a href="{{l.url}}" target="_blank" rel="noopener" style="flex:1;height:40px;display:flex;align-items:center;justify-content:center;border:1px solid var(--s5);border-radius:8px;color:var(--fg);text-decoration:none;font-size:14px">{{l.label}}</a></sc-for></div>
+<div style="display:flex;gap:8px"><label style="position:relative;flex:1;height:46px;border:1px solid var(--s5);border-radius:8px;background:var(--s2);font-weight:600;display:flex;align-items:center;justify-content:center;cursor:pointer">3. Välj filen<input type="file" accept=".ics,.txt,text/calendar,text/plain" onchange="{{sheet.ai.file}}" aria-label="Välj kalenderfilen från din AI" style="position:absolute;inset:0;width:100%;opacity:0;cursor:pointer"></label><textarea id="aisvar" rows="1" aria-label="Klistra in svaret från din AI" placeholder="eller klistra in" autocomplete="off" spellcheck="false" oninput="{{sheet.ai.paste}}" style="flex:1;min-width:0;width:100%;height:44px;border:1px solid var(--s8);border-radius:8px;background:var(--bg);padding:0 12px;font-size:16px;user-select:text;-webkit-user-select:text;height:46px;padding:11px 12px;line-height:22px;resize:none;overflow:hidden;font-family:inherit;color:var(--fg)"></textarea></div>
+<div role="status" style="font-size:14px;line-height:18px;color:var(--mute);min-height:36px">{{sheet.ai.note}}</div>
+</div>
 </div></sc-if>
 </div></div></sc-if>
 </template>
 <script src="vendor/ical.min.js"></script>
 <script src="kalenderfil.js"></script>
+<script src="promptar.js"></script>
 <!--fristående-->
 <script src="config.js"></script>
 <script src="google.js"></script>
@@ -357,11 +371,35 @@ const app = {
     this.merge(); this.load = 'ok'; this.first = false; this.note = `${c.summary} är tillagd med ${c.events.length} händelser.`; this.draw();
   },
   dropCal(id) { this.extra = this.extra.filter((x) => x.id !== id); const { [id]: _, ...rest } = this.prefs.cals; this.prefs.cals = rest; this.storeExtra(); this.merge(); this.keep({}); if (!this.raw.length) this.sync(); },
-  async addFile(input) {
-    const f = input.files[0]; if (!f) return; this.note = 'Läser filen …'; this.draw();
-    try { if (f.size > 2e7) throw new Error('Filen är för stor.'); const name = f.name.replace(/\.ics$/i, ''), k = window.arshjulLasFil(await f.text(), FIRST, LAST, name); this.addCal({ id: 'fil:' + k.name, summary: k.name, extra: true, events: k.events }); }
-    catch (e) { this.note = /ingen kalenderfil|för stor/.test(e.message) ? e.message : 'Filen gick inte att läsa.'; this.draw(); }
+  async addFile(input, area) {
+    const f = input.files[0]; if (!f) return; this.note = this.aiNote = 'Läser filen …'; this.draw();
+    try { if (f.size > 2e7) throw new Error('Filen är för stor.'); const name = f.name.replace(/\.ics$/i, ''), k = window.arshjulLasFil(await f.text(), FIRST, LAST, name); if (area) this.addAi(k, area); else this.addCal({ id: 'fil:' + k.name, summary: k.name, extra: true, events: k.events }); }
+    catch (e) { this.note = this.aiNote = /ingen kalenderfil|för stor/.test(e.message) ? e.message : 'Filen gick inte att läsa.'; this.draw(); }
     input.value = '';
+  },
+  // Promptmenyn: mallarna och texten finns i promptar.js
+  aiSheet() {
+    const M = window.arshjulPromptar, a = this.ai ||= { id: '', svar: {} }, t = M.get(a.id), id = t[0], svar = a.svar[id] ||= ['', ''];
+    return { id, groups: M.GROUPS.map(([label, list]) => ({ label, list: list.map((m) => ({ id: m[0], label: m[1] })) })), pick: (e) => { a.id = e.target.value; this.aiNote = ''; this.draw(); },
+      fields: t[3].map(([label, hint], i) => ({ id: 'mall-' + id + '-' + i, label, hint: 'Till exempel ' + hint, value: svar[i], set: (e) => { svar[i] = e.target.value; } })),
+      links: [['Claude', 'https://claude.ai/new'], ['ChatGPT', 'https://chatgpt.com/'], ['Gemini', 'https://gemini.google.com/app']].map(([label, url]) => ({ label, url })),
+      copy: () => this.aiCopy(M.text(id, svar, iso(Math.max(FIRST, TODAY - 31)), iso(LAST - 1), iso(TODAY))), file: (e) => this.addFile(e.target, t[2]),
+      paste: (e) => this.aiPaste(e.target, t[1], t[2]), note: this.aiNote || 'Lämna ett fält tomt om du vill att AI:n ska fråga. Det du skriver hamnar i din egen AI. Kontrollera viktiga datum.' };
+  },
+  async aiCopy(text) {
+    let ok = true; try { await navigator.clipboard.writeText(text); } catch (e) { const t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed;left:-999px;top:0'; document.body.append(t); t.select(); try { ok = document.execCommand('copy'); } catch (x) { ok = false; } t.remove(); }
+    this.aiNote = ok ? 'Kopierad. Klistra in den i din AI och kom tillbaka hit med filen eller svaret.' : 'Webbläsaren tillät inte kopiering.'; this.draw();
+  },
+  aiPaste(el, title, area) {
+    const text = el.value; if (!text.trim()) return;
+    if (!/BEGIN:VCALENDAR/i.test(text)) { this.aiNote = 'Det ser inte ut som en kalender. Kopiera hela kodblocket, från BEGIN:VCALENDAR.'; this.draw(); return; }
+    if (!/END:VCALENDAR/i.test(text)) { this.aiNote = 'Slutet saknas. Kopiera hela kodblocket, till END:VCALENDAR.'; this.draw(); return; }
+    try { const k = window.arshjulLasFil(text, FIRST, LAST, title); this.addAi(k, area); el.value = ''; } catch (e) { this.aiNote = 'Kalendern gick inte att läsa. Be din AI att rätta filen.'; this.draw(); }
+  },
+  addAi(k, area) {
+    if (!k.events.length) { this.aiNote = 'Kalendern innehåller inga händelser i årshjulets tid.'; this.draw(); return; }
+    const id = 'fil:' + k.name; if (!this.prefs.cals[id]) this.prefs.cals = { ...this.prefs.cals, [id]: area };
+    this.addCal({ id, summary: k.name, extra: true, events: k.events }); this.keep({}); this.aiNote = this.note; this.draw();
   },
   async fetchLink(url) {
     const tries = [url, ...(window.ARSHJUL?.linkProxy ? [window.ARSHJUL.linkProxy + '?url=' + encodeURIComponent(url)] : [])]; let text;
@@ -630,10 +668,10 @@ this.board = WALL || (w >= 1000 && h >= 600);
     return { title: e.title, when: e.long ? span(e) : name(e.a) + ', ' + at(e).toLowerCase(), place: e.place, cal: e.cal, areas: AREAS.map((a) => ({ label: a, on: a === e.area, ring: a === e.area ? 'var(--hi)' : 'transparent', bg: COL(a), ink: INK(a), set: () => { this.s.detail = { ...e, area: a }; this.prefs.names = { ...this.prefs.names, [e.title.toLowerCase()]: a }; this.build(); this.keep({}); } })) };
   },
   sheet(tabs) {
-    const s = this.s, P = this.prefs, wide = this.wide, gc = wide ? (this.cals.length > 8 ? 3 : 2) : 1, n = Math.max(1, Math.ceil(this.cals.length / gc)), h = Math.min(this.H - (wide ? 10 : 20), s.sheet === 'Kalendrar' ? 190 + n * 46 : s.sheet === 'Vyer' ? 170 + Math.max(290, Math.min(9, 3 + P.views.length) * 48) : s.sheet === 'Ny' ? (wide ? 290 : LOCAL ? 440 : 260) : wide ? 330 : 440), rh = Math.min(46, (h - 185) / n), g = (k) => `repeat(${k},minmax(0,1fr))`, t = this.synced && new Date(this.synced);
-    return { h, g4: g(wide ? 4 : 2), g3: g(wide ? 3 : 2), g2: g(wide ? 2 : 1), gc: g(gc), tabs: tabs(this.board ? ['Vyer', 'Utseende', 'Sidor', 'Kalendrar'] : ['Utseende', 'Sidor', 'Kalendrar'], s.sheet === 'Ny' ? 'Kalendrar' : s.sheet, (x) => this.set({ sheet: x })), look: s.sheet === 'Utseende', views: s.sheet === 'Vyer' && this.board,
+    const s = this.s, P = this.prefs, wide = this.wide, gc = wide ? (this.cals.length > 8 ? 3 : 2) : 1, n = Math.max(1, Math.ceil(this.cals.length / gc)), h = Math.min(this.H - (wide ? 10 : 20), s.sheet === 'Kalendrar' ? 190 + n * 46 : s.sheet === 'Vyer' ? 170 + Math.max(290, Math.min(9, 3 + P.views.length) * 48) : s.sheet === 'AI' ? (wide ? 350 : 550) : s.sheet === 'Ny' ? (wide ? 300 : LOCAL ? 490 : 310) : wide ? 330 : 440), rh = Math.min(46, (h - 185) / n), g = (k) => `repeat(${k},minmax(0,1fr))`, t = this.synced && new Date(this.synced);
+    return { h, g4: g(wide ? 4 : 2), g3: g(wide ? 3 : 2), g2: g(wide ? 2 : 1), gc: g(gc), tabs: tabs(this.board ? ['Vyer', 'Utseende', 'Sidor', 'Kalendrar'] : ['Utseende', 'Sidor', 'Kalendrar'], ['Ny', 'AI'].includes(s.sheet) ? 'Kalendrar' : s.sheet, (x) => this.set({ sheet: x })), look: s.sheet === 'Utseende', views: s.sheet === 'Vyer' && this.board,
       vlist: [...Object.keys(LAYOUTS).map((k) => ({ name: k, pos: LAYOUTS[k], hide: {} })), ...P.views].map((v, i) => ({ label: v.name, on: P.board.name === v.name, ring: P.board.name === v.name ? 'var(--hi)' : 'var(--s5)', go: () => this.showView(v), del: i > 2 && (() => { this.vnote = `Vyn ${v.name} är borttagen.`; this.keep({ views: P.views.filter((x) => x.name !== v.name), board: P.board.name === v.name ? { ...P.board, name: '' } : P.board }); }), delLabel: 'Ta bort ' + v.name })).slice(0, 9),
-      mods: Object.keys(PARTNAMES).map((k) => ({ label: PARTNAMES[k], on: !P.board.hide[k], flip: () => this.flipPart(k) })), vsave: () => this.saveView(), vkey: (e) => { if (e.key === 'Enter') this.saveView(); }, vnote: this.vnote || 'Vyn minns placering, storlek och färger.', pages: s.sheet === 'Sidor', cals: s.sheet === 'Kalendrar', fresh: s.sheet === 'Ny',
+      mods: Object.keys(PARTNAMES).map((k) => ({ label: PARTNAMES[k], on: !P.board.hide[k], flip: () => this.flipPart(k) })), vsave: () => this.saveView(), vkey: (e) => { if (e.key === 'Enter') this.saveView(); }, vnote: this.vnote || 'Vyn minns placering, storlek och färger.', pages: s.sheet === 'Sidor', cals: s.sheet === 'Kalendrar', fresh: s.sheet === 'Ny', openAi: () => { this.aiNote = ''; this.set({ sheet: 'AI' }); }, ai: s.sheet === 'AI' && this.aiSheet(),
       add: () => { this.note = ''; this.set({ sheet: 'Ny' }); }, google: LOCAL && window.arshjulGoogle.ready && (() => this.google()), googleLabel: LOCAL && window.arshjulGoogle.signedIn() ? 'Koppla från Google' : 'Logga in med Google', file: (e) => this.addFile(e.target), link: LOCAL && (() => this.addLink()), linkKey: (e) => { if (e.key === 'Enter') this.addLink(); }, demo: LOCAL && !this.extra.some((x) => x.id === 'demo') && (() => this.demo()),
       note: this.note || 'Kalenderfiler får du genom att exportera från till exempel Outlook, Apple Kalender eller Facebook. De sparas bara på den här enheten.',
       themes: Object.keys(THEMES).map((k) => { const c = THEMES[k]; return { label: k, on: P.theme === k, back: c.bg, text: c.fg, c1: c.jobb, c2: c.privat, c3: c.fritid, ring: P.theme === k ? 'var(--hi)' : 'var(--s5)', go: () => this.keep({ theme: k }) }; }),
