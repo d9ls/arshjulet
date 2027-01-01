@@ -15,7 +15,7 @@ window.arshjulPromptar = (() => {
     ['Arbete', [
       ['yrke', 'Mitt yrke: viktiga datum', 'Jobb', [['Jag jobbar som', 'Undersköterska'], ['Var eller i vilken bransch', 'Region Uppsala']],
         'Årets viktigaste datum för mig i mitt yrke: återkommande deadlines, branschens mässor och konferenser, regeländringar som börjar gälla och perioder som brukar ha hög belastning. Välj hellre 15 händelser som verkligen spelar roll än 50 som inte gör det.', 'myndigheter, fackförbund och branschorganisationer'],
-      ['larare', 'Lärare: läsåret', 'Jobb', [['Skola eller kommun', 'NTI Gymnasiet Uppsala'], ['Ämnen och årskurser', 'Teknik, årskurs 1 och 2']],
+      ['larare', 'Lärare: läsåret', 'Jobb', [['Skola eller kommun', 'Exempelskolan, Uppsala'], ['Ämnen och årskurser', 'Teknik, årskurs 1 och 2']],
         'Läsåret för en lärare: terminsstart och terminsslut, lov, studiedagar, nationella prov, betygssättning, utvecklingssamtal och andra fasta hållpunkter.', 'skolans eller kommunens webbplats och skolverket.se'],
       ['foretag', 'Eget företag: skatt och moms', 'Jobb', [['Företagsform', 'Enskild firma'], ['Moms och räkenskapsår', 'Moms en gång per år, kalenderår']],
         'Alla datum när något ska lämnas in eller betalas: moms, arbetsgivardeklaration om jag har anställda, preliminär skatt, inkomstdeklaration och årsredovisning om företagsformen kräver det. Skriv i beskrivningen vad som ska göras.', 'skatteverket.se, verksamt.se och bolagsverket.se'],
